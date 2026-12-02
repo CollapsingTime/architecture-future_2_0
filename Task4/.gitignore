@@ -1,0 +1,21 @@
+# Состояние и служебные файлы Terraform не коммитятся
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Переменные могут содержать локальные пути, но не секреты.
+# Отдельные *.auto.tfvars для стенда с секретами тоже вне git:
+*.auto.tfvars
+*.tfvars.json
+
+# Ключи сервисного аккаунта
+*.json
+!diagram.json
+key.json
+yc-key.json
+
+# Логи plan/apply
+plan.out
+*.tfplan

@@ -1,0 +1,76 @@
+@startuml
+title Диаграмма автоматизации развёртывания — «Будущее 2.0», пилотный контур (Task4)
+' Цвета блоков: оранжевый — делается вручную, зелёный — создаёт Terraform,
+' синий — команды инженера, серый — результат в облаке
+
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam rectangle {
+  BackgroundColor<<tf>> #E8F5E9
+  BorderColor<<tf>> #2E7D32
+  BackgroundColor<<manual>> #FFF3E0
+  BorderColor<<manual>> #EF6C00
+  BackgroundColor<<cmd>> #E3F2FD
+  BorderColor<<cmd>> #1565C0
+  BackgroundColor<<result>> #ECEFF1
+  BorderColor<<result>> #546E7A
+}
+skinparam card {
+  BorderColor #90A4AE
+  BackgroundColor #FFFFFF
+}
+skinparam shadowing true
+skinparam roundCorner 12
+skinparam linetype polyline
+skinparam nodesep 35
+skinparam ranksep 45
+skinparam wrapWidth 260
+
+' ============ блок 1: ручная подготовка ============
+rectangle "1. РУЧНАЯ ПОДГОТОВКА — выполняется один раз (оранжевое)" as manual <<manual>> {
+  card "Облако и каталог\nYandex Cloud\n(cloud_id, folder_id)" as cloud
+  card "Платёжный аккаунт\nи способы оплаты" as billing
+  card "Сервисный аккаунт sprint11_task4\n+ JSON-ключ, роль «Редактор»" as sa
+  card "Пара SSH-ключей:\nприватный остаётся\nна рабочей станции" as ssh
+
+  cloud -right- billing
+  billing -right- sa
+  sa -right- ssh
+}
+
+' ============ блок 2: ресурсы Terraform ============
+rectangle "2. РЕСУРСЫ ПОД УПРАВЛЕНИЕМ TERRAFORM — Task4/main.tf (зелёное).\nВсего 4 ресурса, порядок задаёт граф зависимостей" as tf <<tf>> {
+  card "Сеть VPC\nyandex_vpc_network" as net
+  card "Подсеть 10.10.1.0/24\nyandex_vpc_subnet" as subnet
+  card "Загрузочный диск HDD 20 ГБ\nyandex_compute_disk" as disk
+  card "ВМ 2 vCPU / 4 ГБ, Ubuntu 22.04,\nнат-адрес (nat = true)\nyandex_compute_instance" as vm
+
+  net -down- subnet
+  subnet -down- disk
+  disk -down- vm
+}
+
+' ============ блок 3: команды ============
+rectangle "3. КОМАНДЫ ИНЖЕНЕРА (синее)" as cmd <<cmd>> {
+  card "terraform init\nзагрузка провайдера" as init
+  card "terraform plan\nпредпросмотр: что будет\nсоздано, изменено, удалено" as plan
+  card "terraform apply\nсоздание ресурсов в облаке" as apply
+
+  init -right- plan
+  plan -right- apply
+}
+
+' ============ блок 4: результат ============
+rectangle "4. РЕЗУЛЬТАТ И СОСТОЯНИЕ (серое)" as result <<result>> {
+  card "Yandex Cloud:\nсозданные ресурсы контура" as yc
+  card "terraform.tfstate — фактическое\nсостояние; в plan сверяется с кодом" as state
+
+  yc -right- state
+}
+
+' Переходы между блоками
+sa -down-> net : cloud_id, folder_id, путь к JSON-ключу,\nSSH-ключ и размеры из terraform.tfvars
+vm -[hidden]down- init
+apply -down-> yc : API-вызовы при terraform apply
+
+@enduml
